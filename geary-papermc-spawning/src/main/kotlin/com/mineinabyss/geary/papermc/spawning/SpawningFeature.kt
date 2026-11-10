@@ -99,7 +99,7 @@ val SpawningFeature = module("spawning") {
     // -- Regular spawning logic --
     single { new(::SpawnEntryReader) }
     single { new(::RegionSpawning) }
-    single { new(::MobCaps) }
+    val mobCaps by single { new(::MobCaps) }
     single { new(::SpawnChooser) }
     single { LocationSpread(triesForNearbyLoc = 10) }
     single { new(::MobSpawner) }
@@ -125,7 +125,7 @@ val SpawningFeature = module("spawning") {
     // below pulls a spawn config in through its constructor
     listeners(spawnTypeListener, mythicSpawnListener)
 
-    listeners(listSpawnListener, spreadDeathListener)
+    listeners(listSpawnListener, spreadDeathListener, mobCaps)
 
     // -- Tasks registration --
     task(get<SpawnTask>().job)
