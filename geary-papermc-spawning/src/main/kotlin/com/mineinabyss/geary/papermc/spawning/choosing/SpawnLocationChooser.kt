@@ -4,6 +4,7 @@ import com.mineinabyss.geary.papermc.spawning.config.SpawnConfig
 import com.mineinabyss.idofront.location.up
 import com.mineinabyss.idofront.util.randomOrMin
 import org.bukkit.Location
+import org.bukkit.craftbukkit.CraftWorld
 import kotlin.math.abs
 import kotlin.random.Random
 
@@ -23,8 +24,10 @@ class SpawnLocationChooser(
             randomSign() * horizontalRange.randomOrMin().toDouble(),
         )
 
-        // Block reads below would otherwise sync-load the chunk
-        if (!spawnLocation.isChunkLoaded) return null
+        // Block reads below would otherwise sync-load the chunk.
+        // Location.isChunkLoaded looks up the chunk holder, a table nothing else here touches, while this reads the same map as the block reads below
+        val level = (spawnLocation.world as CraftWorld).handle
+        if (level.getChunkIfLoaded(spawnLocation.blockX shr 4, spawnLocation.blockZ shr 4) == null) return null
 
         if (Random.nextDouble() < 0.2) {
             spawnLocation.y = tryGetHighestBlockWithinYRange(spawnLocation, config.maxVerticalDistance).y
