@@ -80,6 +80,7 @@ class ItemModelResolver(
     private fun expand(model: JsonElement): JsonElement {
         if (model.isJsonPrimitive) return reference(Key.key(model.asString), null)
         val node = model.asJsonObject
+        node.get("transformation")?.let { node.add("transformation", transformation(it)) }
 
         val type = node.get("type")?.asString ?: when {
             node.has("texture") -> "texture"
@@ -92,10 +93,10 @@ class ItemModelResolver(
                 val texture = node.get("texture")
                 val model = if (texture.isJsonObject) builder.fromTextureVariables(texture.asJsonObject.entrySet().associate { it.key to Key.key(it.value.asString) }, parent)
                 else builder.fromTexture(Key.key(texture.asString), parent)
-                return reference(model, node.get("tints"))
+                return reference(model, node)
             }
-            "bbmodel" -> return reference(builder.fromBBModel(node.key("bbmodel")!!), node.get("tints"))
-            "reference" -> return reference(node.key("model") ?: fallbackModel, node.get("tints"))
+            "bbmodel" -> return reference(builder.fromBBModel(node.key("bbmodel")!!), node)
+            "reference" -> return reference(node.key("model") ?: fallbackModel, node)
         }
 
         MODEL_FIELDS.filter { node.get(it)?.isJsonNull == true }.forEach(node::remove)
@@ -107,10 +108,28 @@ class ItemModelResolver(
         return node
     }
 
-    private fun reference(model: Key, tints: JsonElement?) = JsonObject().apply {
+    private fun reference(model: Key, node: JsonObject?) = JsonObject().apply {
         addProperty("type", "minecraft:model")
         addProperty("model", model.asString())
-        tints?.let { add("tints", it) }
+        node?.get("tints")?.let { add("tints", it) }
+        node?.get("transformation")?.let { add("transformation", it) }
+    }
+
+    // Creative reads all four fields as number arrays, so left out ones get their identity value and "x,y,z" strings are split like idofront's vector serializers
+    private fun transformation(transformation: JsonElement): JsonObject {
+        val given = transformation.asJsonObject
+        return JsonObject().apply {
+            TRANSFORMATION_DEFAULTS.forEach { (field, default) ->
+                val value = given.get(field)
+                val numbers = when {
+                    value == null -> default
+                    value.isJsonPrimitive -> value.asString.split(",").map { it.trim().toFloat() }
+                    else -> value.asJsonArray.map { it.asFloat }
+                }
+                require(numbers.size == default.size) { "transformation.$field needs ${default.size} numbers, got $value" }
+                add(field, JsonArray().apply { numbers.forEach(::add) })
+            }
+        }
     }
 
     private fun JsonObject.key(name: String): Key? = get(name)?.asString?.let(Key::key)
@@ -126,5 +145,11 @@ class ItemModelResolver(
         val MODEL_FIELDS = listOf("on_true", "on_false", "fallback")
         val ENTRY_LISTS = listOf("cases", "entries")
         val ENTRY_FIELDS = setOf("when", "threshold")
+        val TRANSFORMATION_DEFAULTS = mapOf(
+            "translation" to listOf(0f, 0f, 0f),
+            "left_rotation" to listOf(0f, 0f, 0f, 1f),
+            "scale" to listOf(1f, 1f, 1f),
+            "right_rotation" to listOf(0f, 0f, 0f, 1f),
+        )
     }
 }

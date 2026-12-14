@@ -9,12 +9,15 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import net.kyori.adventure.key.Key
 import org.junit.jupiter.api.Test
 import team.unnamed.creative.ResourcePack
+import team.unnamed.creative.base.QuaternionFloat
+import team.unnamed.creative.base.Vector3Float
 import team.unnamed.creative.item.CompositeItemModel
 import team.unnamed.creative.item.ConditionItemModel
 import team.unnamed.creative.item.ItemModel
 import team.unnamed.creative.item.RangeDispatchItemModel
 import team.unnamed.creative.item.ReferenceItemModel
 import team.unnamed.creative.item.SelectItemModel
+import team.unnamed.creative.item.Transformation
 import team.unnamed.creative.item.property.ItemBooleanProperty
 import team.unnamed.creative.item.tint.TintSource
 import team.unnamed.creative.metadata.pack.FormatVersion
@@ -40,6 +43,22 @@ class ItemModelDefinitionTest {
     private fun resolve(config: String, pack: ResourcePack = ResourcePack.resourcePack()) = resolve(decode(config), pack)
 
     private fun ItemModel.reference() = shouldBeInstanceOf<ReferenceItemModel>().model()
+
+    @Test
+    fun `should read transformation vectors as strings and fill in the rest`() {
+        val model = resolve(
+            """
+            texture: mineinabyss:ui/knob
+            transformation:
+              translation: 0.25,0,0
+              leftRotation: [0, 0, 0.7071, 0.7071]
+            """
+        ).shouldBeInstanceOf<ReferenceItemModel>()
+
+        model.transformation() shouldBe Transformation.DEFAULT
+            .translation(Vector3Float(0.25f, 0f, 0f))
+            .leftRotation(QuaternionFloat(0f, 0f, 0.7071f, 0.7071f))
+    }
 
     @Test
     fun `should read a model key on its own`() {
@@ -229,6 +248,19 @@ class ItemModelDefinitionTest {
     }
 
     private fun decodeBuilder(config: String) = yaml.decodeFromString(ItemModelBuilder.Serializer, config.trimIndent())
+
+    @Test
+    fun `should read oversizedInGui off the builder's root`() {
+        val builder = decodeBuilder(
+            """
+            oversizedInGui: true
+            model:
+              texture: mineinabyss:ui/thumb
+            """
+        )
+        builder.oversizedInGui shouldBe true
+        resolve(builder.model).reference() shouldBe Key.key("mineinabyss:ui/thumb")
+    }
 
     @Test
     fun `should read a builder's model inline at the root`() {

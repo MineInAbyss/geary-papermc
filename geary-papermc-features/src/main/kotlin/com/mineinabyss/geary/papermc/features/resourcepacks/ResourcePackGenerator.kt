@@ -81,7 +81,7 @@ class ResourcePackGenerator(
                 .getOrNull() ?: return@forEach
 
             val itemKey = builder.key ?: itemModel ?: prefabModel
-            resourcePack.item(Item.item(itemKey, model))
+            resourcePack.item(Item.item(itemKey, model, true, builder.oversizedInGui))
         }
     }
 

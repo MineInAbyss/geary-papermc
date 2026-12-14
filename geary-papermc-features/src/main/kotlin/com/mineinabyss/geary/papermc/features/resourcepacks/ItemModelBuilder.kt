@@ -18,6 +18,7 @@ import team.unnamed.creative.model.ModelTextures
 data class ItemModelBuilder(
     val model: ItemModelDefinition,
     val key: Key? = null,
+    val oversizedInGui: Boolean = false,
 ) {
     // The model may sit under `model` or inline at the root, a root holding only `model` reads the same either way
     object Serializer : InnerSerializer<ItemModelDefinition, ItemModelBuilder>(
@@ -26,13 +27,15 @@ data class ItemModelBuilder(
         transform = { definition ->
             val root = definition.json.takeIf { it.isJsonObject }?.asJsonObject?.deepCopy()
             val key = root?.remove("key")?.asString?.let(Key::key)
+            val oversized = root?.remove("oversized_in_gui")?.asBoolean ?: false
             val model = root?.takeIf { it.keySet() == setOf("model") }?.get("model") ?: root ?: definition.json
-            ItemModelBuilder(ItemModelDefinition(model), key)
+            ItemModelBuilder(ItemModelDefinition(model), key, oversized)
         },
         inverseTransform = { builder ->
             ItemModelDefinition(JsonObject().apply {
                 add("model", builder.model.json)
                 builder.key?.let { addProperty("key", it.asString()) }
+                if (builder.oversizedInGui) addProperty("oversized_in_gui", true)
             })
         },
     ), JsonSchemaDescriptor {

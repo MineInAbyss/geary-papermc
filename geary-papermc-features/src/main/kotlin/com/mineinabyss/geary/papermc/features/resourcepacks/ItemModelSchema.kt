@@ -39,11 +39,15 @@ internal object ItemModelSchema {
         ifThen(
             condition = {
                 required += "model"
-                propertyNames { enum += listOf("model", "key") }
+                propertyNames { enum += listOf("model", "key", "oversizedInGui") }
             },
             then = {
                 property("model") { itemModel() }
                 key("key", "Key to register the generated model under")
+                property("oversizedInGui") {
+                    type = SchemaType.BOOLEAN
+                    description = "Draw parts of the model reaching past its slot in GUIs instead of clipping them"
+                }
             },
             otherwise = { itemModel() },
         )
