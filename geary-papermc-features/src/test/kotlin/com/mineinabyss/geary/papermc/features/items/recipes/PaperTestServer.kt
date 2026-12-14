@@ -87,14 +87,14 @@ object PaperTestServer {
         val layers = RegistryLayer.createRegistryAccess()
         val staticTags = TagLoader.loadTagsForExistingRegistries(resources, layers.getLayer(RegistryLayer.STATIC), ReloadableRegistrarEvent.Cause.INITIAL)
         val worldLookups = TagLoader.buildUpdatedLookups(layers.getAccessForLoading(RegistryLayer.WORLD), staticTags)
-        val world = RegistryDataLoader.load(resources, worldLookups, RegistryDataLoader.WORLD_REGISTRIES, executor).join()
+        val world = RegistryDataLoader.load(resources, worldLookups, RegistryDataLoader.WORLD_REGISTRIES, executor, ReloadableRegistrarEvent.Cause.INITIAL).join()
         val dimensionLookups = worldLookups + world.listRegistries().toList()
-        val dimensions = RegistryDataLoader.load(resources, dimensionLookups, RegistryDataLoader.DIMENSION_REGISTRIES, executor).join()
+        val dimensions = RegistryDataLoader.load(resources, dimensionLookups, RegistryDataLoader.DIMENSION_REGISTRIES, executor, ReloadableRegistrarEvent.Cause.INITIAL).join()
         val loaded = layers.replaceFrom(RegistryLayer.WORLD, world, dimensions)
 
         val serverResources = ReloadableServerResources.loadResources(
             resources, loaded, staticTags, FeatureFlags.VANILLA_SET, Commands.CommandSelection.DEDICATED,
-            PermissionSet.ALL_PERMISSIONS, executor, executor,
+            PermissionSet.ALL_PERMISSIONS, executor, executor, ReloadableRegistrarEvent.Cause.INITIAL,
         ).join()
         serverResources.updateComponentsAndStaticRegistryTags()
         CraftRegistry.setMinecraftRegistry(loaded.compositeAccess().freeze())
