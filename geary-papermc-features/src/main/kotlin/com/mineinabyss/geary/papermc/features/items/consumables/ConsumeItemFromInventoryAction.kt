@@ -2,11 +2,17 @@ package com.mineinabyss.geary.papermc.features.items.consumables
 
 import com.mineinabyss.geary.actions.Action
 import com.mineinabyss.geary.actions.ActionGroupContext
+import com.mineinabyss.geary.papermc.item
 import com.mineinabyss.idofront.serialization.SerializableItemStack
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.bukkit.entity.Player
+import org.bukkit.inventory.ItemStack
 
+/**
+ * Consumes from the item stack the action group started on when it matches [type], even after `become`.
+ * Otherwise consumes from the first matching stack in the player's inventory, checking the hands first
+ */
 @Serializable
 @SerialName("geary:consume_item")
 class ConsumeItemFromInventoryAction(
@@ -14,9 +20,18 @@ class ConsumeItemFromInventoryAction(
     val amount: Int = 1,
 ) : Action {
     override fun ActionGroupContext.execute() {
-        val player = entity?.get<Player>() ?: return
-        val matchedItem = player.inventory.filterNotNull().firstOrNull { type.matches(it) }
-            ?: player.inventory.itemInOffHand.takeIf { type.matches(it) } ?: return
+        val matchedItem = usedItem()?.takeIf(::matchesType) ?: findInInventory() ?: return
         matchedItem.amount -= amount
+    }
+
+    private fun matchesType(item: ItemStack) = !item.isEmpty && type.matches(item)
+
+    private fun ActionGroupContext.usedItem(): ItemStack? = origin?.get<ItemStack>() ?: item
+
+    private fun ActionGroupContext.findInInventory(): ItemStack? {
+        val inventory = entity?.get<Player>()?.inventory ?: return null
+        return sequenceOf(inventory.itemInMainHand, inventory.itemInOffHand)
+            .plus(inventory.filterNotNull())
+            .firstOrNull(::matchesType)
     }
 }

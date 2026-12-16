@@ -1,5 +1,5 @@
 [versions]
-geary = "0.29.0-dev.1"
+geary = "0.29.0-dev.3"
 sqlite-kt = "0.0.3-alpha.4"
 jsonschema-kt = "0.2.0"
 [libraries]
