@@ -6,6 +6,7 @@ import com.mineinabyss.dependencies.module
 import com.mineinabyss.dependencies.submodule
 import com.mineinabyss.geary.papermc.GearyPaperConfig
 import com.mineinabyss.geary.papermc.features.items.food.ReplaceBurnedDropListener
+import com.mineinabyss.geary.papermc.features.items.headlamp.HeadlampFeature
 import com.mineinabyss.geary.papermc.features.items.holdsentity.SpawnHeldPrefabListener
 import com.mineinabyss.geary.papermc.features.items.nointeraction.DisableItemInteractionsListener
 import com.mineinabyss.geary.papermc.features.items.passive.PassiveMenuListener
@@ -27,6 +28,7 @@ val CustomItemsFeature = module("custom-items") {
     require(get<GearyPaperConfig>().items.enabled) { "Items must be enabled in config" }
 
     submodule(PostEffectsFeature)
+    submodule(HeadlampFeature)
 
     listeners(
         SpawnHeldPrefabListener(),

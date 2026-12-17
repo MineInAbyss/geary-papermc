@@ -98,7 +98,18 @@ data class ItemTrackingConfig(
     val migrateByCustomModelData: Boolean = false,
     val autoDiscoverVanillaRecipes: Boolean = false,
     val passiveSlots: PassiveSlotsConfig = PassiveSlotsConfig(),
+    val headlamp: HeadlampConfig = HeadlampConfig(),
 )
+
+@Serializable
+class HeadlampConfig(
+    @YamlComment("Highest geary:headlamp level, brighter items are capped to it. At most 32, the pack decodes levels from 5 bits")
+    val maxLevel: Int = 5,
+) {
+    init {
+        require(maxLevel in 1..32) { "Headlamp maxLevel must be between 1 and 32" }
+    }
+}
 
 @Serializable
 data class EntityTrackingConfig(
