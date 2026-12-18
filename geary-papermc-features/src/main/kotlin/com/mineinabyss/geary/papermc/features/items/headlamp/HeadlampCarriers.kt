@@ -2,15 +2,12 @@ package com.mineinabyss.geary.papermc.features.items.headlamp
 
 import com.mineinabyss.idofront.entities.toPlayer
 import com.mineinabyss.idofront.nms.aliases.toNMS
-import io.netty.buffer.Unpooled
 import io.papermc.paper.datacomponent.DataComponentTypes
 import net.kyori.adventure.key.Key
-import net.minecraft.network.FriendlyByteBuf
 import net.minecraft.network.protocol.Packet
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket
 import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket
 import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket
-import net.minecraft.network.protocol.game.ClientboundSetPassengersPacket
 import net.minecraft.world.entity.EntityTypes
 import net.minecraft.world.phys.Vec3
 import org.bukkit.Color
@@ -30,7 +27,7 @@ import net.minecraft.world.entity.Display.ItemDisplay as NMSItemDisplay
 class HeadlampCarriers {
     private data class View(val wearer: UUID, val viewer: UUID)
 
-    private class Carrier(val entity: NMSItemDisplay, val slot: Int) {
+    private class Carrier(val entity: NMSItemDisplay, val slot: Int, val vehicle: Int) {
         val display = entity.bukkitEntity as ItemDisplay
         var age = 0
     }
@@ -72,7 +69,7 @@ class HeadlampCarriers {
                 carrier.display.transformation = this
                 sendChanges(viewer, carrier)
             }
-            if (carrier.age == LINK_DELAY_TICKS || carrier.age % RELINK_TICKS == 0) link(wearer, viewer, carrier)
+            if (carrier.age == LINK_DELAY_TICKS) link(wearer, viewer, carrier)
         }
     }
 
@@ -88,12 +85,17 @@ class HeadlampCarriers {
     fun clear() = removeWhere { true }
 
     private fun removeWhere(predicate: (View) -> Boolean) = carriers.entries.removeIf { (view, carrier) ->
-        predicate(view).also { if (it) view.viewer.toPlayer()?.send(ClientboundRemoveEntitiesPacket(carrier.entity.id)) }
+        predicate(view).also { removed ->
+            if (!removed) return@also
+            val viewer = view.viewer.toPlayer() ?: return@also
+            PassengerRelay.of(viewer)?.dismount(carrier.vehicle)
+            viewer.send(ClientboundRemoveEntitiesPacket(carrier.entity.id))
+        }
     }
 
     private fun spawn(wearer: Player, viewer: Player, slot: Int, code: Int): Carrier {
         val entity = NMSItemDisplay(EntityTypes.ITEM_DISPLAY, (wearer.world as CraftWorld).handle)
-        val carrier = Carrier(entity, slot)
+        val carrier = Carrier(entity, slot, wearer.entityId)
         // The default size of 0 turns client frustum culling off, so walls stay lit while the wearer is behind the viewer
         carrier.display.apply {
             setItemStack(ITEM)
@@ -103,6 +105,7 @@ class HeadlampCarriers {
             glowColorOverride = glowColor(slot, code)
         }
 
+        PassengerRelay.of(viewer)?.mount(wearer.entityId, entity.id)
         val at = wearer.location
         viewer.send(ClientboundAddEntityPacket(entity.id, entity.uuid, at.x, at.y, at.z, 0f, 0f, EntityTypes.ITEM_DISPLAY, 0, Vec3.ZERO, 0.0))
         sendChanges(viewer, carrier)
@@ -115,10 +118,8 @@ class HeadlampCarriers {
     }
 
     private fun link(wearer: Player, viewer: Player, carrier: Carrier) {
-        val buf = FriendlyByteBuf(Unpooled.buffer())
-        buf.writeVarInt(wearer.entityId)
-        buf.writeVarIntArray((wearer.passengers.map { it.entityId } + carrier.entity.id).toIntArray())
-        viewer.send(ClientboundSetPassengersPacket.STREAM_CODEC.decode(buf))
+        val passengers = PassengerRelay.of(viewer)?.passengers(wearer.entityId) ?: wearer.passengers.map { it.entityId }.toIntArray()
+        viewer.send(PassengerRelay.passengersPacket(wearer.entityId, passengers + carrier.entity.id))
     }
 
     private fun Player.send(packet: Packet<*>) = toNMS().connection.send(packet)
@@ -150,6 +151,5 @@ class HeadlampCarriers {
 
         // The client only has the display a tick or so after the spawn packet
         private const val LINK_DELAY_TICKS = 3
-        private const val RELINK_TICKS = 20
     }
 }

@@ -33,6 +33,7 @@ val HeadlampFeature = module("headlamp") {
     if (!clock.available) plugin.logger.warning("Headlamp clock mineinabyss:headlamp is missing, headlamps stay off")
 
     listeners(HeadlampListener(clock, carriers))
+    Bukkit.getOnlinePlayers().forEach(PassengerRelay::install)
 
     val job = plugin.launch {
         var tick = 0
@@ -52,6 +53,7 @@ val HeadlampFeature = module("headlamp") {
         job.cancel()
         carriers.clear()
         Bukkit.getOnlinePlayers().forEach(clock::switchOff)
+        Bukkit.getOnlinePlayers().forEach(PassengerRelay::uninstall)
     }
 }
 

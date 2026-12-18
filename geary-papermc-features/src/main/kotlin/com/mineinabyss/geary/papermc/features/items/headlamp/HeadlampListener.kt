@@ -35,7 +35,10 @@ class HeadlampListener(private val clock: HeadlampClock, private val carriers: H
     fun WorldLoadEvent.onWorldLoad() = clock.prepare((world as CraftWorld).handle)
 
     @EventHandler
-    fun PlayerJoinEvent.onJoin() = clock.forget(player)
+    fun PlayerJoinEvent.onJoin() {
+        PassengerRelay.install(player)
+        clock.forget(player)
+    }
 
     @EventHandler
     fun PlayerRespawnEvent.onRespawn() = clock.forget(player)
