@@ -1,22 +1,21 @@
 package com.mineinabyss.geary.papermc.spawning.readers
 
 import com.mineinabyss.geary.papermc.spawning.config.SpawnPosition
+import net.minecraft.tags.FluidTags
 import org.bukkit.Location
 import org.bukkit.Material
 import org.bukkit.block.BlockFace
-import org.bukkit.block.data.Waterlogged
+import org.bukkit.craftbukkit.block.CraftBlock
 
 object SpawnPositionReader {
     fun spawnPositionFor(location: Location): SpawnPosition {
         val block = location.block
-        val state = block.blockData
-        val type = state.material
+        val state = (block as CraftBlock).blockState
         return when {
-            type == Material.WATER || state is Waterlogged && state.isWaterlogged -> SpawnPosition.WATER
-            type == Material.LAVA -> SpawnPosition.LAVA
-            // Water, lava and bubble columns are the only liquid blocks, so with the first two ruled out this matches Block.isLiquid
-            type != Material.BUBBLE_COLUMN && block.isPassable && block.getRelative(BlockFace.DOWN).let { it.isSolid || it.type == Material.SNOW } -> SpawnPosition.GROUND
-            type.isAir -> SpawnPosition.AIR
+            state.fluidState.`is`(FluidTags.WATER) -> SpawnPosition.WATER
+            state.fluidState.`is`(FluidTags.LAVA) -> SpawnPosition.LAVA
+            block.isPassable && block.getRelative(BlockFace.DOWN).let { it.isSolid || it.type == Material.SNOW } -> SpawnPosition.GROUND
+            state.isAir -> SpawnPosition.AIR
             else -> SpawnPosition.IN_BLOCK
         }
     }
