@@ -79,13 +79,12 @@ class MobSpawner(
             if (expectedBox != null) {
                 val suitableLoc = spreadRepo.ensureSuitableLocationOrNull(spawnLoc, expectedBox, extraAttemptsUp = 10)
                     ?: return@repeat
-                spawn.type.spawnAt(suitableLoc)
-                spawnedCount++
+                if (spawn.type.spawnAt(suitableLoc) != null) spawnedCount++
                 return@repeat
             }
 
             // Unknown dimensions, so spawn first and correct afterwards
-            val spawned = spawn.type.spawnAt(spawnLoc)
+            val spawned = spawn.type.spawnAt(spawnLoc) ?: return@repeat
             val suitableLoc = spreadRepo.ensureSuitableLocationOrNull(spawnLoc, spawned.boundingBox, extraAttemptsUp = 10)
                 ?: run {
                     spawned.remove()

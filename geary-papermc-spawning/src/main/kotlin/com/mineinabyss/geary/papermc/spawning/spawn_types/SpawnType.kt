@@ -14,7 +14,8 @@ interface SpawnType {
     val key: String
     val category: SpawnCategory
 
-    fun spawnAt(location: Location): BukkitEntity
+    /** Null when the spawn was refused, e.g. by a cancelled spawn event */
+    fun spawnAt(location: Location): BukkitEntity?
 
     /** The box the entity would occupy if spawned at [location], or null when unknown before spawning. */
     fun boundingBoxAt(location: Location): BoundingBox? = null
