@@ -1,7 +1,6 @@
 package com.mineinabyss.geary.papermc.tracking.items.inventory
 
 import com.mineinabyss.geary.datatypes.GearyEntity
-import com.mineinabyss.geary.helpers.fastForEach
 import com.mineinabyss.geary.papermc.tracking.items.cache.NMSItemCache
 import com.mineinabyss.geary.papermc.tracking.items.cache.PlayerItemCache
 import com.mineinabyss.geary.papermc.tracking.items.passive.PassiveInventory
@@ -46,11 +45,8 @@ class NMSInventoryCacheWrapper(
 
         fun toArray(inventory: NMSPlayerInventory, passive: PassiveInventory?): Array<NMSItemStack?> {
             val array = Array<NMSItemStack?>(PlayerItemCache.MAX_SIZE) { null }
-            var slot = 0
-            inventory.contents.fastForEach { item ->
-                array[slot] = item
-                slot++
-            }
+            // Inventory.getContents builds a new list on every call
+            repeat(inventory.containerSize) { array[it] = inventory.getItem(it) }
             if (passive != null) repeat(PassiveSlots.COUNT) { i ->
                 array[PlayerItemCache.PASSIVE_SLOT_START + i] = passive.nmsItem(i)
             }

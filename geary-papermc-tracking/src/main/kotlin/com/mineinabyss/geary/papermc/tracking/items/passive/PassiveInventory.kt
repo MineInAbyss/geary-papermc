@@ -30,3 +30,6 @@ class PassiveInventory(
         fun create(player: Player, items: PassiveItems) = PassiveInventory(player.uniqueId, items)
     }
 }
+
+// Without false, reading the holder of a block's inventory copies its whole block state
+val Inventory.passiveHolder: PassiveInventory? get() = getHolder(false) as? PassiveInventory
