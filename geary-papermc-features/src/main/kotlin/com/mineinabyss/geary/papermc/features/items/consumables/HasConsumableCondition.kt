@@ -14,8 +14,10 @@ class HasConsumableCondition(
     val minAmount: Int = 1,
 ): Condition {
     override fun ActionGroupContext.execute(): Boolean {
-        val player = entity?.get<Player>() ?: return false
-        val matchedItem = player.inventory.filterNotNull().firstOrNull { type.matches(it) } ?: return false
+        val entity = entity ?: return false
+        val inventory = entity.get<Player>()?.inventory ?: return false
+        val matches = with(entity.world) { type.consumableMatcher() }
+        val matchedItem = inventory.firstOrNull { it != null && matches(it) } ?: return false
         return matchedItem.amount >= minAmount
     }
 }
