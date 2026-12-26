@@ -5,7 +5,11 @@ import com.mineinabyss.geary.papermc.tracking.items.GearyItemProvider
 import com.mineinabyss.geary.papermc.tracking.items.systems.LoginListener
 import com.mineinabyss.idofront.nms.aliases.NMSItemStack
 import com.mineinabyss.idofront.nms.aliases.toBukkit
+import com.mineinabyss.idofront.nms.nbt.WrappedPDC
 import com.mineinabyss.idofront.nms.nbt.fastPDC
+import net.minecraft.core.component.DataComponents
+import net.minecraft.world.item.component.CustomData
+import org.bukkit.craftbukkit.inventory.CraftItemStack
 import org.bukkit.inventory.ItemStack
 
 class NMSItemCache(
@@ -21,7 +25,16 @@ class NMSItemCache(
     }
 
     override fun deserializeItem(item: NMSItemStack): GearyEntity? {
-        return itemProvider.deserializeItemStackToEntity(item.fastPDC)
+        // Every copy of the stack shares this tag, so it must not be edited in place
+        val live = item.fastPDC?.compoundTag ?: return null
+        val pdc = WrappedPDC(live.copy())
+
+        return itemProvider.deserializeItemStackToEntity(pdc).also {
+            // Minecraft compares slots to older copies every tick, which is only cheap while they share the same tag
+            if (pdc.compoundTag != live) CustomData.update(DataComponents.CUSTOM_DATA, item) {
+                it.put(CraftItemStack.PDC_CUSTOM_DATA_KEY, pdc.compoundTag)
+            }
+        }
     }
 
     /**
