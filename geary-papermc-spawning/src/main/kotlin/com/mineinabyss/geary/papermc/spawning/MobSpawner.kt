@@ -68,33 +68,35 @@ class MobSpawner(
         if (spawn.chance != 1.0 && Random.nextDouble() > spawn.chance) return false
         if (!conditionsPassOrReport(spawn, location)) return false
 
-        var spawnedCount = 0
-        repeat(spawn.amount.randomOrMin()) {
-            val spread = spawn.spread.randomOrMin().toDouble()
-            val ySpread = spawn.ySpread.randomOrMin().toDouble()
-            val spawnLoc = if (spread == 0.0 && ySpread == 0.0) location
-            else spreadRepo.getNearbySpawnLocation(position, location, spread, ySpread)
-
-            val expectedBox = spawn.type.boundingBoxAt(spawnLoc)
-            if (expectedBox != null) {
-                val suitableLoc = spreadRepo.ensureSuitableLocationOrNull(spawnLoc, expectedBox, extraAttemptsUp = 10)
-                    ?: return@repeat
-                if (spawn.type.spawnAt(suitableLoc) != null) spawnedCount++
-                return@repeat
-            }
-
-            // Unknown dimensions, so spawn first and correct afterwards
-            val spawned = spawn.type.spawnAt(spawnLoc) ?: return@repeat
-            val suitableLoc = spreadRepo.ensureSuitableLocationOrNull(spawnLoc, spawned.boundingBox, extraAttemptsUp = 10)
-                ?: run {
-                    spawned.remove()
-                    return@repeat
-                }
-            if (suitableLoc != spawnLoc) spawned.teleport(suitableLoc)
-            spawnedCount++
-        }
+        val spawnedCount = (1..spawn.amount.randomOrMin()).count { spawnNear(spawn, location, position) }
         if (spawnedCount > 0) categoryCounts.value.merge(spawn.type.category, spawnedCount, Int::plus)
         return spawnedCount > 0
+    }
+
+    private fun spawnNear(spawn: SpawnEntry, location: Location, position: SpawnPosition): Boolean {
+        val spread = spawn.spread.randomOrMin().toDouble()
+        val ySpread = spawn.ySpread.randomOrMin().toDouble()
+        val spawnLoc = when (spread) {
+            0.0 if ySpread == 0.0 -> location
+            else -> spreadRepo.getNearbySpawnLocation(position, location, spread, ySpread)
+        }
+
+        val expectedBox = spawn.type.boundingBoxAt(spawnLoc)
+        if (expectedBox != null) {
+            val suitableLoc = spreadRepo.ensureSuitableLocationOrNull(spawnLoc, expectedBox, extraAttemptsUp = 10)
+                ?: return false
+            return spawn.type.spawnAt(suitableLoc) != null
+        }
+
+        // Unknown dimensions, so spawn first and correct afterwards
+        val spawned = spawn.type.spawnAt(spawnLoc) ?: return false
+        val suitableLoc = spreadRepo.ensureSuitableLocationOrNull(spawnLoc, spawned.boundingBox, extraAttemptsUp = 10)
+            ?: run {
+                spawned.remove()
+                return false
+            }
+        if (suitableLoc != spawnLoc) spawned.teleport(suitableLoc)
+        return true
     }
 
     private fun conditionsPassOrReport(spawn: SpawnEntry, location: Location): Boolean =

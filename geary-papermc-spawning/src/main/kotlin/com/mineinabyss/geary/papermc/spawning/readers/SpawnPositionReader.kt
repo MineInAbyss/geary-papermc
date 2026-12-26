@@ -9,8 +9,8 @@ import org.bukkit.craftbukkit.block.CraftBlock
 
 object SpawnPositionReader {
     fun spawnPositionFor(location: Location): SpawnPosition {
-        val block = location.block
-        val state = (block as CraftBlock).blockState
+        val block = location.block as CraftBlock
+        val state = block.blockState
         return when {
             state.fluidState.`is`(FluidTags.WATER) -> SpawnPosition.WATER
             state.fluidState.`is`(FluidTags.LAVA) -> SpawnPosition.LAVA

@@ -14,7 +14,7 @@ class WorldMobsTests {
     private val hostile = SpawnCategory("hostile")
     private val passive = SpawnCategory("passive")
     private val categories = IdentityHashMap<LivingEntity, SpawnCategory>()
-    private val mobs = WorldMobs(0) { categories[it] }
+    private val mobs = WorldMobs { categories[it] }
 
     private fun add(box: AABB, category: SpawnCategory?): LivingEntity {
         val entity = mockk<LivingEntity>()

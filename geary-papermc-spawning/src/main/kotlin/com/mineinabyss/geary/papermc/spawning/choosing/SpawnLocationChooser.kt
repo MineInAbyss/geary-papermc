@@ -2,19 +2,18 @@ package com.mineinabyss.geary.papermc.spawning.choosing
 
 import com.mineinabyss.geary.papermc.spawning.config.SpawnConfig
 import com.mineinabyss.idofront.location.up
+import com.mineinabyss.idofront.nms.aliases.toNMS
 import com.mineinabyss.idofront.util.randomOrMin
 import org.bukkit.Location
-import org.bukkit.craftbukkit.CraftWorld
 import kotlin.math.abs
 import kotlin.random.Random
 
 class SpawnLocationChooser(
     config: SpawnConfig,
 ) {
-    val config = config.range
-    private val horizontalRange = this.config.minDistance..this.config.maxDistance
-    private val verticalRange = this.config.minDistance..this.config.maxVerticalDistance
-    private val minDistanceSq = (this.config.minDistance * this.config.minDistance).toDouble()
+    private val range = config.range
+    private val horizontalRange = range.minDistance..range.maxDistance
+    private val verticalRange = range.minDistance..range.maxVerticalDistance
 
     fun chooseSpawnLocationNear(players: PlayerPositions, location: Location): Location? {
         // Pick near current player
@@ -25,18 +24,15 @@ class SpawnLocationChooser(
         )
 
         // Block reads below would otherwise sync-load the chunk.
-        // Location.isChunkLoaded looks up the chunk holder, a table nothing else here touches, while this reads the same map as the block reads below
-        val level = (spawnLocation.world as CraftWorld).handle
-        if (level.getChunkIfLoaded(spawnLocation.blockX shr 4, spawnLocation.blockZ shr 4) == null) return null
+        // Location.isChunkLoaded is slower, it looks up the chunk holder instead of the map those block reads use
+        spawnLocation.world.toNMS().getChunkIfLoaded(spawnLocation.blockX shr 4, spawnLocation.blockZ shr 4) ?: return null
 
         if (Random.nextDouble() < 0.2) {
-            spawnLocation.y = tryGetHighestBlockWithinYRange(spawnLocation, config.maxVerticalDistance).y
+            spawnLocation.y = tryGetHighestBlockWithinYRange(spawnLocation, range.maxVerticalDistance).y
         }
 
         // Ensure not near ANY player
-        if (players.anyWithin(spawnLocation, minDistanceSq)) return null
-
-        return spawnLocation
+        return spawnLocation.takeUnless { players.anyWithin(it, range.minDistance.toDouble()) }
     }
 
     fun tryGetHighestBlockWithinYRange(location: Location, range: Int): Location {

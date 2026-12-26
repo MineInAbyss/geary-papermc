@@ -28,26 +28,16 @@ class SpawnChooser(
     val positionsWithSpawns: Set<SpawnPosition> = context.spawns.mapTo(mutableSetOf()) { it.entry.position }
 
     /** [categoryCounts] is only evaluated once a spawn matches the region and position. */
-    fun getAllowedSpawnsNear(
-        location: Location,
-        position: SpawnPosition,
-        categoryCounts: Lazy<MutableMap<SpawnCategory, Int>> = lazy { caps.countsNear(location) },
-    ): List<SpawnEntry>? {
-        val regionSpawns = regionSpawning.getSpawnsAt(location)
-        val customSpawns = customRegionSpawns.filter { it.matchesCustomRegionAt(location) }
-        val spawnsInRegion = (regionSpawns + customSpawns).filter { it.position == position }
-        if (spawnsInRegion.isEmpty()) return null
-
-        return caps.filterAllowed(spawnsInRegion, categoryCounts.value)
-    }
-
     fun chooseAllowedSpawnNear(
         location: Location,
         position: SpawnPosition,
-        categoryCounts: Lazy<MutableMap<SpawnCategory, Int>> = lazy { caps.countsNear(location) },
+        categoryCounts: Lazy<Map<SpawnCategory, Int>>,
     ): SpawnEntry? {
-        val allowedSpawns = getAllowedSpawnsNear(location, position, categoryCounts) ?: return null
-        return allowedSpawns.weightedRandomOrNull { it.priority }
+        val regionSpawns = regionSpawning.getSpawnsAt(location)
+        val customSpawns = customRegionSpawns.filter { it.matchesCustomRegionAt(location) }
+        return (regionSpawns + customSpawns)
+            .filter { it.position == position && caps.isUnderCap(it, categoryCounts.value) }
+            .weightedRandomOrNull { it.priority }
     }
 
     private fun SpawnEntry.regionConditions(): Sequence<GearyComponent> {
