@@ -29,10 +29,8 @@ class MythicSpawnType(
         runCatching { CraftEntityType.bukkitToMinecraft(bukkitEntityType).dimensions }.getOrNull()
     }
 
-    override fun spawnAt(location: Location): BukkitEntity {
-        val spawned = mythicMob.spawn(BukkitAdapter.adapt(location), 1.0)
-        return spawned.entity.bukkitEntity
-    }
+    override fun spawnAt(location: Location): BukkitEntity? =
+        mythicMob.spawn(BukkitAdapter.adapt(location), 1.0)?.entity?.bukkitEntity
 
     override fun boundingBoxAt(location: Location): BoundingBox? {
         val dims = dimensions ?: return null
