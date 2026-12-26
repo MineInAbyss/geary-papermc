@@ -15,5 +15,5 @@ class RegionSpawning(
         .groupBy({ it.first }, { it.second })
 
     fun getSpawnsAt(location: Location): List<SpawnEntry> =
-        regions.spawnRegionsAt(location).flatMap { regionToSpawns[it] ?: emptyList() }
+        regions.spawnRegionsAt(location).flatMap { regionToSpawns[it] ?: emptyList() }.distinct()
 }
