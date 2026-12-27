@@ -76,6 +76,8 @@ class BBModelGenerator(
 
             val textureKey = textureKey(modelKey, texture, index)
             textureMap.addProperty(index.toString(), textureKey.asString())
+            if (texture.boolean("particle") == true || !textureMap.has("particle"))
+                textureMap.addProperty("particle", textureKey.asString())
             textures[Key.key(textureKey.namespace(), textureKey.value() + ".png")] =
                 BBTexture(bytes, parseAnimation(texture, bytes))
         }

@@ -60,6 +60,7 @@ class BBModelGeneratorTest {
         // Textures land under the model's own path
         pack.texture(Key.key("mineinabyss:dishes/cut_meat/cut_meat.png")).shouldNotBeNull()
         model.textures().variables()["0"]?.key() shouldBe Key.key("mineinabyss:dishes/cut_meat/cut_meat")
+        model.textures().particle()?.key() shouldBe Key.key("mineinabyss:dishes/cut_meat/cut_meat")
         // The raw source file is not something the client can read
         pack.unknownFiles().keys.shouldContainExactly(emptySet())
     }
