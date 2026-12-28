@@ -40,8 +40,8 @@ class HeadlampCarriers {
             val views = wearerCodes.keys.asSequence()
                 .filter { it != viewer && it.gameMode != GameMode.SPECTATOR && !it.isDead && viewer in it.trackedBy }
                 .filter { it.location.distanceSquared(viewer.location) <= VIEW_RANGE * VIEW_RANGE }
-                .sortedBy { it.location.distanceSquared(viewer.location) }
-                .take(MAX_SLOTS).map { View(it.uniqueId, viewer.uniqueId) }.toList()
+                .sortedBy { it.location.distance(viewer.location) - if (View(it.uniqueId, viewer.uniqueId) in carriers) SWAP_LEAD else 0.0 }
+                .take(MAX_LAMPS_PER_VIEWER).map { View(it.uniqueId, viewer.uniqueId) }.toList()
             val taken = views.mapNotNullTo(mutableSetOf()) { carriers[it]?.slot }
             views.map { it to (carriers[it]?.slot ?: (0 until MAX_SLOTS).first { slot -> slot !in taken }.also(taken::add)) }
         }.toMap()
@@ -139,6 +139,12 @@ class HeadlampCarriers {
         // Must match LAMP_MAX and LAMP_GLOW_RG in lamp_common.glsl
         const val MAX_SLOTS = 8
         private const val GLOW_RG = 0x4D1A00
+
+        // Every lamp a viewer sees costs them about 0.2 ms per frame on a fast GPU, so only the nearest few are sent
+        private const val MAX_LAMPS_PER_VIEWER = 3
+
+        // Blocks another wearer has to be nearer before replacing a shown lamp, so two at a similar distance do not flicker
+        private const val SWAP_LEAD = 4.0
 
         private const val LAMP_ABOVE_EYES = 0.2f
         private const val LAMP_IN_FRONT_OF_EYES = 0.3f
