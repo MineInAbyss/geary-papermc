@@ -35,13 +35,15 @@ class HeadlampCarriers {
     private val carriers = mutableMapOf<View, Carrier>()
 
     fun sync(wearerCodes: Map<Player, Int>, viewers: Collection<Player>) {
+        val lamps = wearerCodes.keys.filter { it.gameMode != GameMode.SPECTATOR && !it.isDead }.map { it to it.location }
         val wanted = viewers.flatMap { viewer ->
+            val origin = viewer.location
             // The client drops a passenger when it forgets the vehicle, so a lamp only exists while the wearer is tracked
-            val views = wearerCodes.keys.asSequence()
-                .filter { it != viewer && it.gameMode != GameMode.SPECTATOR && !it.isDead && viewer in it.trackedBy }
-                .filter { it.location.distanceSquared(viewer.location) <= VIEW_RANGE * VIEW_RANGE }
-                .sortedBy { it.location.distance(viewer.location) - if (View(it.uniqueId, viewer.uniqueId) in carriers) SWAP_LEAD else 0.0 }
-                .take(MAX_LAMPS_PER_VIEWER).map { View(it.uniqueId, viewer.uniqueId) }.toList()
+            val views = lamps.asSequence()
+                .filter { (_, at) -> at.world == origin.world && at.distanceSquared(origin) <= VIEW_RANGE * VIEW_RANGE }
+                .filter { (wearer) -> wearer != viewer && viewer in wearer.trackedBy }
+                .sortedBy { (wearer, at) -> at.distance(origin) - if (View(wearer.uniqueId, viewer.uniqueId) in carriers) SWAP_LEAD else 0.0 }
+                .take(MAX_LAMPS_PER_VIEWER).map { (wearer) -> View(wearer.uniqueId, viewer.uniqueId) }.toList()
             val taken = views.mapNotNullTo(mutableSetOf()) { carriers[it]?.slot }
             views.map { it to (carriers[it]?.slot ?: (0 until MAX_SLOTS).first { slot -> slot !in taken }.also(taken::add)) }
         }.toMap()
