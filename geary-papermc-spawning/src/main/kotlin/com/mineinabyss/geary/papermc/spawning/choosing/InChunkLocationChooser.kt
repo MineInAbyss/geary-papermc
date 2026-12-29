@@ -4,6 +4,7 @@ import com.mineinabyss.geary.papermc.spawning.MobSpawner
 import com.mineinabyss.geary.papermc.spawning.config.SpreadSpawnConfig
 import com.mineinabyss.geary.papermc.spawning.helpers.launchWithTicket
 import com.mineinabyss.geary.papermc.spawning.readers.SpawnPositionReader
+import kotlinx.coroutines.future.await
 import org.bukkit.Chunk
 import org.bukkit.Location
 import org.bukkit.World
@@ -14,7 +15,7 @@ class InChunkLocationChooser(
 ) {
     suspend fun chooseSpotInChunk(chunkLoc: Location, config: SpreadSpawnConfig): Location? {
         if (!chunkLoc.isWorldLoaded || chunkLoc.world != mainWorld) return null
-        val chunk = chunkLoc.chunk
+        val chunk = mainWorld.getChunkAtAsync(chunkLoc).await()
 
         return chunk.launchWithTicket {
             repeat(config.spawnAttempts) {
